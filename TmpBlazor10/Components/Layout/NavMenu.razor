@@ -1,0 +1,85 @@
+﻿@using System
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/" @onclick='() => NavigateTo("/")' @onclick:preventDefault="true">Calculadora</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link @(isNavigating ? "disabled" : string.Empty)" href="/calculator" @onclick='() => NavigateTo("/calculator")' @onclick:preventDefault="true" aria-disabled="@isNavigating">
+                        Cálculo
+                        @if (isNavigating && pendingPath == "/calculator")
+                        {
+                            <span class="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>
+                        }
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(isNavigating ? "disabled" : string.Empty)" href="/history" @onclick='() => NavigateTo("/history")' @onclick:preventDefault="true" aria-disabled="@isNavigating">
+                        Histórico
+                        @if (isNavigating && pendingPath == "/history")
+                        {
+                            <span class="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>
+                        }
+                    </a>
+                </li>
+            </ul>
+
+            <div class="ms-auto">
+                @if (isNavigating)
+                {
+                    <span class="text-muted small d-flex align-items-center">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Navegando...
+                    </span>
+                }
+            </div>
+        </div>
+    </div>
+</nav>
+
+@code {
+    private bool isNavigating;
+    private string? pendingPath;
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += HandleLocationChanged;
+    }
+
+    private void NavigateTo(string path)
+    {
+        if (isNavigating)
+            return;
+
+        var currentPath = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        var normalizedCurrent = "/" + currentPath.TrimStart('/');
+        if (string.Equals(normalizedCurrent, path, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        isNavigating = true;
+        pendingPath = path;
+        StateHasChanged();
+
+        NavigationManager.NavigateTo(path);
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        isNavigating = false;
+        pendingPath = null;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= HandleLocationChanged;
+    }
+}
+

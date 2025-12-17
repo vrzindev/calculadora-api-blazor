@@ -1,0 +1,65 @@
+@using Calculadora.Services
+@inject ToastService ToastService
+
+<div aria-live="polite" aria-atomic="true" class="position-fixed top-0 end-0 p-3" style="z-index: 1080">
+    @if (show)
+    {
+        <div class="toast show align-items-center text-bg-@toastLevel border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">@toastMessage</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close" @onclick="Hide"></button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool show;
+    private string toastMessage = string.Empty;
+    private string toastLevel = "info";
+    private System.Timers.Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        ToastService.OnShow += ShowToastAsync;
+    }
+
+    private Task ShowToastAsync(ToastMessage msg)
+    {
+        return InvokeAsync(() =>
+        {
+            toastMessage = msg.Message;
+            toastLevel = msg.Level ?? "info";
+            show = true;
+            StateHasChanged();
+
+            timer?.Dispose();
+            timer = new System.Timers.Timer(3500);
+            timer.AutoReset = false;
+            timer.Elapsed += (s, e) =>
+            {
+                InvokeAsync(() =>
+                {
+                    show = false;
+                    StateHasChanged();
+                });
+                timer?.Dispose();
+                timer = null;
+            };
+            timer.Start();
+        });
+    }
+
+    private void Hide()
+    {
+        show = false;
+        timer?.Dispose();
+        timer = null;
+    }
+
+    public void Dispose()
+    {
+        ToastService.OnShow -= ShowToastAsync;
+        timer?.Dispose();
+    }
+}

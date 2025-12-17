@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+
+# User-specific / IDE files
+*.user
+*.suo
+*.userprefs
+*.csproj.user
+.vs/
+
+# Logs and temp
+*.log
+*.tmp
+
+# Published artifacts
+wwwroot/
+
+public/
+
+# Backup files
+*.bak
+*.orig
+*.rej
+
+# OS-specific
+.DS_Store
+Thumbs.db

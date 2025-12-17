@@ -1,0 +1,116 @@
+@page "/history"
+@rendermode InteractiveServer
+@using Calculadora.Models
+@using Calculadora.Services
+@using Microsoft.JSInterop
+@inject CalculationService CalculationService
+@inject ToastService ToastService
+@inject IJSRuntime JSRuntime
+
+<h3>Histórico de Cálculos</h3>
+
+@if (isLoading)
+{
+    <div class="d-flex align-items-center">
+        <strong>Carregando...</strong>
+        <div class="spinner-border ms-3" role="status" aria-hidden="true"></div>
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Valor A</th>
+                <th>Valor B</th>
+                <th>Operação</th>
+                <th>Resultado</th>
+                <th>Data e Hora</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                var isDeleting = deletingIds.Contains(item.Id);
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.ValueA.ToString("F2")</td>
+                    <td>@item.ValueB.ToString("F2")</td>
+                    <td>@item.Operation</td>
+                    <td>@item.Result.ToString("F2")</td>
+                    <td>@item.CalculationDate.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" @onclick="() => Delete(item.Id)" disabled="@isDeleting">
+                            @if (isDeleting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span>Excluindo...</span>
+                            }
+                            else
+                            {
+                                <span>Excluir</span>
+                            }
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CalculationResponseModel> items = new();
+    private bool isLoading = true;
+    private HashSet<int> deletingIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        isLoading = true;
+        try
+        {
+            items = await CalculationService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            items = new List<CalculationResponseModel>();
+            await ToastService.ShowError($"Erro ao carregar histórico: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        if (deletingIds.Contains(id))
+            return;
+
+        var ok = await JSRuntime.InvokeAsync<bool>("confirm", $"Deseja excluir o registro {id}?");
+        if (!ok) return;
+
+        deletingIds.Add(id);
+        try
+        {
+            await CalculationService.DeleteAsync(id);
+            await Load();
+            await ToastService.ShowSuccess($"Registro {id} excluído com sucesso.");
+        }
+        catch (Exception ex)
+        {
+            await ToastService.ShowError($"Erro ao excluir {id}: {ex.Message}");
+        }
+        finally
+        {
+            deletingIds.Remove(id);
+        }
+    }
+}

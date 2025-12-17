@@ -1,0 +1,147 @@
+@page "/calculator"
+@rendermode InteractiveServer
+@using Calculadora.Models
+@using Calculadora.Services
+@inject CalculationService CalculationService
+@inject ToastService ToastService
+
+<h3>Tela de Cálculo</h3>
+
+<div class="card p-3">
+    <div class="mb-3">
+        <label>Valor A</label>
+        <input class="form-control" @bind="valueA" />
+    </div>
+    <div class="mb-3">
+        <label>Valor B</label>
+        <input class="form-control" @bind="valueB" />
+    </div>
+    <div class="mb-3">
+        <label>Operação</label>
+        <select class="form-select" @bind="operation">
+            <option value="+">Adição (+)</option>
+            <option value="-">Subtração (-)</option>
+            <option value="*">Multiplicação (*)</option>
+            <option value="/">Divisão (/)</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="OnSubmit" disabled="@isSubmitting">
+            @if (isSubmitting)
+            {
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                <span>Processando...</span>
+            }
+            else
+            {
+                <span>Calcular e Armazenar</span>
+            }
+        </button>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="text-danger mt-2">@errorMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="text-success mt-2">@successMessage</div>
+        }
+    </div>
+
+    @if (lastResult is not null)
+    {
+        <div class="alert alert-secondary" role="status">
+            <div class="fw-semibold">Resultado</div>
+            <div class="mt-1">
+                @lastExpression
+                <span class="mx-2">=</span>
+                <span class="fw-semibold">@lastResult.Value.ToString("F2")</span>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string valueA = string.Empty;
+    private string valueB = string.Empty;
+    private string operation = "+";
+    private string successMessage = string.Empty;
+    private string errorMessage = string.Empty;
+    private bool isSubmitting;
+    private decimal? lastResult;
+    private string lastExpression = string.Empty;
+
+    private bool TryParseInputs(out decimal a, out decimal b)
+    {
+        successMessage = string.Empty;
+        errorMessage = string.Empty;
+        if (string.IsNullOrWhiteSpace(valueA) || string.IsNullOrWhiteSpace(valueB))
+        {
+            errorMessage = "Os campos não podem ficar vazios.";
+            a = b = 0;
+            return false;
+        }
+
+        var parsedA = decimal.TryParse(valueA, out a);
+        var parsedB = decimal.TryParse(valueB, out b);
+        if (!parsedA || !parsedB)
+        {
+            errorMessage = "Informe apenas valores numéricos.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task OnSubmit()
+    {
+        if (isSubmitting)
+            return;
+
+        if (!TryParseInputs(out var a, out var b))
+            return;
+
+        decimal result = 0;
+        isSubmitting = true;
+        try
+        {
+            switch (operation)
+            {
+                case "+": result = a + b; break;
+                case "-": result = a - b; break;
+                case "*": result = a * b; break;
+                case "/":
+                    if (b == 0) { errorMessage = "Divisão por zero não permitida."; return; }
+                    result = a / b; break;
+            }
+
+            lastResult = result;
+            lastExpression = $"{a:F2} {operation} {b:F2}";
+
+            var request = new CalculationRequestModel
+            {
+                ValueA = a,
+                ValueB = b,
+                Result = result,
+                Operation = operation,
+                CalculationDate = DateTime.Now
+            };
+
+            var id = await CalculationService.PostCalculationAsync(request);
+            var msg = $"Dados armazenados com sucesso, ID de Armazenamento {id}";
+            await ToastService.ShowSuccess(msg);
+            successMessage = msg;
+            valueA = string.Empty;
+            valueB = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            await ToastService.ShowError("Erro ao armazenar: " + ex.Message);
+            errorMessage = "Erro ao armazenar: " + ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}
