@@ -10,15 +10,15 @@
 <div class="card p-3">
     <div class="mb-3">
         <label>Valor A</label>
-        <input class="form-control" @bind="valueA" />
+        <input class="form-control" @bind="valueA" disabled="@isSubmitting" />
     </div>
     <div class="mb-3">
         <label>Valor B</label>
-        <input class="form-control" @bind="valueB" />
+        <input class="form-control" @bind="valueB" disabled="@isSubmitting" />
     </div>
     <div class="mb-3">
         <label>Operação</label>
-        <select class="form-select" @bind="operation">
+        <select class="form-select" @bind="operation" disabled="@isSubmitting">
             <option value="+">Adição (+)</option>
             <option value="-">Subtração (-)</option>
             <option value="*">Multiplicação (*)</option>

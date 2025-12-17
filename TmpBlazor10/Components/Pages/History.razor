@@ -7,7 +7,20 @@
 @inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 
-<h3>Histórico de Cálculos</h3>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Histórico de Cálculos</h3>
+    <button class="btn btn-outline-secondary btn-sm" @onclick="Refresh" disabled="@isLoading">
+        @if (isLoading)
+        {
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            <span>Atualizando...</span>
+        }
+        else
+        {
+            <span>Atualizar</span>
+        }
+    </button>
+</div>
 
 @if (isLoading)
 {
@@ -18,46 +31,55 @@
 }
 else
 {
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Valor A</th>
-                <th>Valor B</th>
-                <th>Operação</th>
-                <th>Resultado</th>
-                <th>Data e Hora</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in items)
-            {
-                var isDeleting = deletingIds.Contains(item.Id);
+    if (items.Count == 0)
+    {
+        <div class="alert alert-info" role="status">
+            Nenhum cálculo encontrado. Faça um cálculo na tela principal e clique em <strong>Atualizar</strong>.
+        </div>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
                 <tr>
-                    <td>@item.Id</td>
-                    <td>@item.ValueA.ToString("F2")</td>
-                    <td>@item.ValueB.ToString("F2")</td>
-                    <td>@item.Operation</td>
-                    <td>@item.Result.ToString("F2")</td>
-                    <td>@item.CalculationDate.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                    <td>
-                        <button class="btn btn-danger btn-sm" @onclick="() => Delete(item.Id)" disabled="@isDeleting">
-                            @if (isDeleting)
-                            {
-                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                <span>Excluindo...</span>
-                            }
-                            else
-                            {
-                                <span>Excluir</span>
-                            }
-                        </button>
-                    </td>
+                    <th>ID</th>
+                    <th>Valor A</th>
+                    <th>Valor B</th>
+                    <th>Operação</th>
+                    <th>Resultado</th>
+                    <th>Data e Hora</th>
+                    <th></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    var isDeleting = deletingIds.Contains(item.Id);
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.ValueA.ToString("F2")</td>
+                        <td>@item.ValueB.ToString("F2")</td>
+                        <td>@item.Operation</td>
+                        <td>@item.Result.ToString("F2")</td>
+                        <td>@item.CalculationDate.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" @onclick="() => Delete(item.Id)" disabled="@isDeleting">
+                                @if (isDeleting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Excluindo...</span>
+                                }
+                                else
+                                {
+                                    <span>Excluir</span>
+                                }
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 }
 
 @code {
@@ -73,6 +95,7 @@ else
     private async Task Load()
     {
         isLoading = true;
+        StateHasChanged();
         try
         {
             items = await CalculationService.GetAllAsync();
@@ -88,6 +111,8 @@ else
             StateHasChanged();
         }
     }
+
+    private Task Refresh() => Load();
 
     private async Task Delete(int id)
     {
